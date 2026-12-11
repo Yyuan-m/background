@@ -32,26 +32,29 @@ const iconMap = {
   NotificationOutlined: <NotificationOutlined />,
 };
 
-// 递归查找路径的所有祖先 key
+// 递归查找当前路径所在菜单项的真实祖先 key 链
+// 先按「精确 / 最长前缀」定位最匹配的菜单项，再返回它自己的父级链。
+// 不能仅用字符串前缀判断祖先：顶级菜单 /settings/logs 虽然以 /settings/ 开头，
+// 但它并不属于「系统设置」(/settings) 的子节点，否则会出现误展开。
 const getAncestorKeys = (items, targetPath) => {
-  for (const item of items) {
-    if (item.children) {
-      for (const child of item.children) {
-        if (targetPath.startsWith(child.key)) {
-          // 递归检查子项是否还有子项
-          const deeper = child.children ? getAncestorKeys([child], targetPath) : [];
-          return [item.key, ...deeper];
-        }
+  let best = null;
+  const walk = (list, ancestors) => {
+    list.forEach((item) => {
+      const key = item.key || '';
+      const matched = key && (targetPath === key || targetPath.startsWith(`${key}/`));
+      if (matched) {
+        const better = !best
+          || key.length > best.key.length
+          || (key.length === best.key.length && ancestors.length > best.ancestors.length);
+        if (better) best = { key, ancestors };
       }
-    }
-    if (item.key === targetPath || targetPath.startsWith(`${item.key  }/`)) {
-      if (item.children) {
-        return [item.key, ...getAncestorKeys(item.children, targetPath)];
+      if (item.children && item.children.length > 0) {
+        walk(item.children, [...ancestors, item.key]);
       }
-      return [];
-    }
-  }
-  return [];
+    });
+  };
+  walk(items, []);
+  return best ? best.ancestors : [];
 };
 
 const Sidebar = ({ horizontal = false }) => {

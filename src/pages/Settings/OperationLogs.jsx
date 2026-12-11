@@ -73,6 +73,14 @@ const normalizeDescription = (desc, module, action) => {
   return desc;
 };
 
+// 历史数据兼容：IPv6 回环（::1 / 0:0:0:0:0:0:0:1）统一显示为 127.0.0.1，IPv4 映射地址去掉前缀
+const normalizeIp = (ip) => {
+  if (!ip) return '-';
+  if (ip === '::1' || ip === '0:0:0:0:0:0:0:1') return '127.0.0.1';
+  if (ip.startsWith('::ffff:') && !ip.slice(7).includes(':')) return ip.slice(7);
+  return ip;
+};
+
 // 导出格式下拉菜单选项
 const FORMAT_OPTIONS = [
   { key: 'excel', label: 'Excel', icon: <FileExcelOutlined /> },
@@ -169,7 +177,7 @@ const OperationLogs = () => {
     { title: '模块', dataIndex: 'module', key: 'module', width: 100, render: (v) => <Tag>{normalizeModule(v)}</Tag> },
     { title: '操作', dataIndex: 'action', key: 'action', width: 120, render: (v) => <Tag color="blue">{normalizeAction(v)}</Tag> },
     { title: '描述', dataIndex: 'description', key: 'description', ellipsis: true, render: (v, r) => normalizeDescription(v, r.module, r.action) },
-    { title: 'IP', dataIndex: 'ip', key: 'ip', width: 130 },
+    { title: 'IP', dataIndex: 'ip', key: 'ip', width: 130, render: (v) => normalizeIp(v) },
     { title: '时间', dataIndex: 'createdAt', key: 'createdAt', width: 180, render: formatTime.renderDatetime },
   ], []);
 

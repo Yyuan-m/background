@@ -37,6 +37,8 @@ export default defineConfig(({ mode }) => {
         '/api': {
           target: 'http://localhost:8088',
           changeOrigin: true,
+          // 透传真实客户端 IP（X-Forwarded-For），否则后端只能拿到代理地址
+          xfwd: true,
         },
         // 后端静态资源（上传的图片/文件）由 /uploads/** 提供
         '/uploads': {
